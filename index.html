@@ -60,7 +60,8 @@ button:disabled{opacity:.5;cursor:default}
       <div><label>مقدار الزيادة</label><input id="amt" type="number" value="3" min="0" step="0.5"></div>
       <div><label>الوحدة</label><select id="unit"><option value="mm">مم</option><option value="cm">سم</option><option value="pt">نقطة (pt)</option><option value="px">بكسل</option></select></div>
       <div><label>طريقة المد</label><select id="mode">
-        <option value="smart">ذكي: تكملة طبيعية للتصميم (الموصى به)</option>
+        <option value="ai">ذكاء اصطناعي: توليد الزيادة (الأفضل، أبطأ)</option>
+        <option value="smart">ذكي: تكملة طبيعية سريعة</option>
         <option value="auto">سريع: تكرار أو مرآة حسب الحافة</option>
         <option value="rep">تكرار لون/خط الحافة</option>
         <option value="mir">عكس مرآة (للصور والخلفيات المزخرفة)</option></select></div>
@@ -251,6 +252,100 @@ function extendCanvas(src,b,modeSel){
   octx.putImageData(od,0,0);
   return {canvas:out,modes};
 }
+
+/* ---------- AI fill (LaMa inpainting, runs on this device) ---------- */
+const ORT_VER='1.31.1';
+const ORT_BASE='https://cdn.jsdelivr.net/npm/onnxruntime-web@'+ORT_VER+'/dist/';
+const MODEL_URL='https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx';
+let _ortSess=null,CUR_META=null,_ortBackend='';
+function say(t){if(CUR_META)CUR_META.textContent=t}
+function loadScript(src){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>rej(new Error('تعذر تحميل '+src));document.head.append(e)})}
+async function fetchModel(){
+  const cname='bleed-ai-model-v1';
+  let cache=null;try{cache=await caches.open(cname);const hit=await cache.match(MODEL_URL);if(hit){say('تحميل نموذج الذكاء الاصطناعي من الذاكرة...');return new Uint8Array(await hit.arrayBuffer())}}catch(e){}
+  const r=await fetch(MODEL_URL);if(!r.ok)throw new Error('فشل تحميل النموذج ('+r.status+')');
+  const total=+r.headers.get('content-length')||208044816;const rd=r.body.getReader();const chunks=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;say(`أول مرة بس: تحميل نموذج الذكاء الاصطناعي ${Math.round(got/1048576)} / ${Math.round(total/1048576)} ميجا`)}
+  const buf=new Uint8Array(got);let o=0;for(const c of chunks){buf.set(c,o);o+=c.length}
+  try{if(cache)await cache.put(MODEL_URL,new Response(buf,{headers:{'content-type':'application/octet-stream'}}))}catch(e){}
+  return buf;
+}
+async function getAISession(){
+  if(_ortSess)return _ortSess;
+  say('تجهيز محرك الذكاء الاصطناعي...');
+  if(!window.ort)await loadScript(ORT_BASE+'ort.webgpu.min.js');
+  ort.env.wasm.wasmPaths=ORT_BASE;
+  const model=await fetchModel();
+  say('تشغيل النموذج...');
+  const tries=[];if(navigator.gpu)tries.push('webgpu');tries.push('wasm');
+  let err;
+  for(const ep of tries){try{_ortSess=await ort.InferenceSession.create(model,{executionProviders:[ep],graphOptimizationLevel:'all'});_ortBackend=ep;return _ortSess}catch(e){err=e;console.warn('ep failed',ep,e)}}
+  throw err;
+}
+async function extendAI(src,b){
+  const W=src.width,H=src.height,T=512;
+  const NW=W+b.l+b.r,NH=H+b.t+b.b;
+  if(NW<T||NH<T)throw new Error('الصورة صغيرة على الذكاء الاصطناعي');
+  const sess=await getAISession();
+  // padded canvas, hole = ring (plus 2px inside the design so the seam can be repaired)
+  const base=extendCanvas(src,b,'rep').canvas;
+  const bd=base.getContext('2d',{willReadFrequently:true}).getImageData(0,0,NW,NH).data;
+  const inset=2;
+  const x0=b.l+inset,y0=b.t+inset,x1=b.l+W-inset,y1=b.t+H-inset;
+  const inHole=(x,y)=>!(x>=x0&&x<x1&&y>=y0&&y<y1);
+  const acc=new Float32Array(NW*NH*3),ws=new Float32Array(NW*NH);
+  const step=384;
+  const pos=(n)=>{const a=[];for(let p=0;p<n-T;p+=step)a.push(p);a.push(n-T);return [...new Set(a)]};
+  const xs=pos(NW),ys=pos(NH);
+  const jobs=[];
+  for(const ty of ys)for(const tx of xs){
+    // tile has hole pixels?
+    if(tx<x0||ty<y0||tx+T>x1||ty+T>y1)jobs.push([tx,ty]);
+  }
+  const wgt=new Float32Array(T*T);
+  for(let y=0;y<T;y++)for(let x=0;x<T;x++)wgt[y*T+x]=Math.min(64,Math.min(y,T-1-y,x,T-1-x)+1);
+  let done=0;const t0=Date.now();
+  for(const [tx,ty] of jobs){
+    const img=new Float32Array(3*T*T),mk=new Float32Array(T*T);
+    for(let y=0;y<T;y++)for(let x=0;x<T;x++){
+      const gi=((ty+y)*NW+tx+x)*4,i=y*T+x;
+      img[i]=bd[gi]/255;img[T*T+i]=bd[gi+1]/255;img[2*T*T+i]=bd[gi+2]/255;
+      mk[i]=inHole(tx+x,ty+y)?1:0}
+    const out=await sess.run({image:new ort.Tensor('float32',img,[1,3,T,T]),mask:new ort.Tensor('float32',mk,[1,1,T,T])});
+    const o=out.output.data;
+    for(let y=0;y<T;y++)for(let x=0;x<T;x++){
+      const i=y*T+x;if(!mk[i])continue;
+      const w=wgt[i],g=(ty+y)*NW+tx+x;
+      acc[g*3]+=o[i]*w;acc[g*3+1]+=o[T*T+i]*w;acc[g*3+2]+=o[2*T*T+i]*w;ws[g]+=w}
+    done++;
+    const el=(Date.now()-t0)/1000;const eta=Math.round(el/done*(jobs.length-done));
+    say(`الذكاء الاصطناعي بيولد الزيادة: ${done} / ${jobs.length}${done<jobs.length?` (باقي حوالي ${eta} ثانية)`:''} · ${_ortBackend==='webgpu'?'كارت الشاشة':'المعالج'}`);
+    prog_(done/jobs.length);
+    await new Promise(r=>setTimeout(r,0));
+  }
+  const out=document.createElement('canvas');out.width=NW;out.height=NH;
+  const octx=out.getContext('2d');const od=octx.createImageData(NW,NH);const d=od.data;
+  for(let g=0;g<NW*NH;g++){
+    if(ws[g]>0){d[g*4]=Math.max(0,Math.min(255,acc[g*3]/ws[g]+0.5));d[g*4+1]=Math.max(0,Math.min(255,acc[g*3+1]/ws[g]+0.5));d[g*4+2]=Math.max(0,Math.min(255,acc[g*3+2]/ws[g]+0.5))}
+    else{d[g*4]=bd[g*4];d[g*4+1]=bd[g*4+1];d[g*4+2]=bd[g*4+2]}
+    d[g*4+3]=255}
+  octx.putImageData(od,0,0);
+  // inner design stays exactly as it was
+  octx.drawImage(src,b.l,b.t);
+  return out;
+}
+let prog_=()=>{};
+async function extendAny(src,b,mode,progEl){
+  CUR_META&&0;
+  prog_=f=>{if(progEl&&progEl.firstChild)progEl.firstChild.style.width=(f*100)+'%'};
+  if(mode==='ai'){
+    try{const c=await extendAI(src,b);return {canvas:c,modes:{t:'ai',r:'ai',b:'ai',l:'ai'}}}
+    catch(e){console.warn('AI failed, using smart',e);say('الذكاء الاصطناعي مش متاح ('+(e&&e.message||e)+')، بنستخدم الطريقة الذكية العادية...');await new Promise(r=>setTimeout(r,50));return extendCanvas(src,b,'smart')}
+  }
+  await new Promise(r=>setTimeout(r,10));
+  return extendCanvas(src,b,mode);
+}
+
 function jpegSetDpi(u8,dpi){
   // canvas.toBlob JPEG starts with FFD8 FFE0 JFIF
   if(u8[0]===0xFF&&u8[1]===0xD8&&u8[2]===0xFF&&u8[3]===0xE0&&u8[6]===0x4A&&u8[7]===0x46){
@@ -359,7 +454,7 @@ function addDownload(card,blob,name,label){
   window.__results.push({name,blob});
   return url;
 }
-function modesText(m){if(m.t==='smart')return 'طريقة المد: تكملة طبيعية للتصميم';const t={rep:'تكرار الحافة',mir:'مرآة'};return `فوق: ${t[m.t]} · تحت: ${t[m.b]} · يمين: ${t[m.r]} · شمال: ${t[m.l]}`}
+function modesText(m){if(m.t==='ai')return 'طريقة المد: ذكاء اصطناعي (LaMa) بيولد الزيادة من الصورة نفسها';if(m.t==='smart')return 'طريقة المد: تكملة طبيعية للتصميم';const t={rep:'تكرار الحافة',mir:'مرآة'};return `فوق: ${t[m.t]} · تحت: ${t[m.b]} · يمين: ${t[m.r]} · شمال: ${t[m.l]}`}
 
 async function doImage(f,ext,card,meta,prog){
   const u8=new Uint8Array(await f.arrayBuffer());
@@ -378,7 +473,7 @@ async function doImage(f,ext,card,meta,prog){
   if(unitIsPx){const v=$('indiv').checked?{t:+$('st').value,b:+$('sb').value,r:+$('sr').value,l:+$('sl').value}:{t:+$('amt').value,b:+$('amt').value,r:+$('amt').value,l:+$('amt').value};b.t=Math.round(v.t);b.b=Math.round(v.b);b.r=Math.round(v.r);b.l=Math.round(v.l)}
   prog.firstChild.style.width='40%';
   await new Promise(r=>setTimeout(r,10));
-  const {canvas,modes}=extendCanvas(src,b,$('mode').value);
+  CUR_META=meta;const {canvas,modes}=await extendAny(src,b,$('mode').value,prog);
   prog.firstChild.style.width='80%';
   let blob,out;
   if(ext==='png'){blob=await toBlob(canvas,'image/png');out=pngSetDpi(await blobU8(blob),dpiUsed);blob=new Blob([out],{type:'image/png'})}
@@ -433,7 +528,7 @@ async function doPdf(f,card,meta,prog){
     if(unitPx){const v=$('indiv').checked?{t:+$('st').value,b:+$('sb').value,r:+$('sr').value,l:+$('sl').value}:{t:+$('amt').value,b:+$('amt').value,r:+$('amt').value,l:+$('amt').value};bpt={t:v.t*72/dpi,b:v.b*72/dpi,r:v.r*72/dpi,l:v.l*72/dpi}}
     else bpt={t:bmm.t/25.4*72,b:bmm.b/25.4*72,r:bmm.r/25.4*72,l:bmm.l/25.4*72};
     const bpx={t:Math.round(bpt.t*s),b:Math.round(bpt.b*s),r:Math.round(bpt.r*s),l:Math.round(bpt.l*s)};
-    const {canvas,modes}=extendCanvas(c,bpx,$('mode').value);
+    CUR_META=meta;const {canvas,modes}=await extendAny(c,bpx,$('mode').value,prog);
     const wpt=c.width/s,hpt=c.height/s;
     const nWpt=canvas.width/s,nHpt=canvas.height/s;
     const np=out.addPage([nWpt,nHpt]);
