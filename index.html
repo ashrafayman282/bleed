@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>زيادة البليد للطباعة</title>
+<style>
+:root{--bg:#0f1218;--card:#181d27;--line:#2a3243;--tx:#e8ecf4;--mut:#93a0b8;--ac:#37c5a0;--ac2:#2a9d82;--warn:#f0b34a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.6}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 14px 60px}
+h1{font-size:22px;margin:6px 0 2px}
+.sub{color:var(--mut);margin:0 0 18px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+#drop{border:2px dashed var(--line);border-radius:14px;padding:30px 12px;text-align:center;cursor:pointer;transition:.15s;color:var(--mut)}
+#drop.over,#drop:hover{border-color:var(--ac);color:var(--tx);background:#141a22}
+#drop b{color:var(--tx);font-size:17px;display:block;margin-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input[type=number],select{width:100%;background:#0f1218;color:var(--tx);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chk{display:flex;align-items:center;gap:8px;color:var(--tx);font-size:14px;margin-top:10px}
+button{background:var(--ac);color:#06201a;border:0;border-radius:10px;padding:10px 18px;font-size:15px;font-weight:700;cursor:pointer}
+button:hover{background:#4ad8b3}
+button.sec{background:#252d3d;color:var(--tx);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.sides{display:none;margin-top:10px}
+.sides.on{display:grid}
+.file{display:grid;grid-template-columns:1fr;gap:10px}
+.fhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.fname{font-weight:700;direction:ltr;unicode-bidi:plaintext}
+.meta{color:var(--mut);font-size:13px}
+.pv{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.pv{grid-template-columns:1fr}}
+.pvbox{background:#0b0e13;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.pvbox h4{margin:0 0 6px;font-size:13px;color:var(--mut);font-weight:600}
+.cv{position:relative;display:inline-block;max-width:100%;line-height:0;background:repeating-conic-gradient(#222 0 25%,#2c2c2c 0 50%) 0 0/16px 16px}
+.cv canvas,.cv img{max-width:100%;max-height:420px;width:auto;height:auto}
+.trim{position:absolute;border:1px dashed #ff3d7f;pointer-events:none;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.hide .trim{display:none}
+.note{font-size:13px;color:var(--mut)}
+.err{color:#ff7a7a}
+.prog{height:6px;background:#0b0e13;border-radius:6px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}
+.badge{display:inline-block;background:#10261f;color:var(--ac);border:1px solid #1d4a3b;border-radius:20px;padding:1px 10px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>زيادة البليد (Bleed) للتصميم</h1>
+  <p class="sub">ارفع JPG أو PNG أو PDF، حدد المقدار، والموقع يمد خلفية التصميم من الأطراف بنفس شكلها من غير ما يغير أي حاجة جوه التصميم. الملفات بتتعالج على جهازك ومبتترفعش على أي سيرفر.</p>
+
+  <div class="card">
+    <div id="drop"><b>اسحب الملفات هنا أو دوس للاختيار</b>JPG / PNG / PDF (ممكن أكتر من ملف)</div>
+    <input id="fin" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" multiple hidden>
+  </div>
+
+  <div class="card">
+    <div class="grid">
+      <div><label>مقدار الزيادة</label><input id="amt" type="number" value="3" min="0" step="0.5"></div>
+      <div><label>الوحدة</label><select id="unit"><option value="mm">مم</option><option value="cm">سم</option><option value="pt">نقطة (pt)</option><option value="px">بكسل</option></select></div>
+      <div><label>طريقة المد</label><select id="mode">
+        <option value="smart">ذكي: تكملة طبيعية للتصميم (الموصى به)</option>
+        <option value="auto">سريع: تكرار أو مرآة حسب الحافة</option>
+        <option value="rep">تكرار لون/خط الحافة</option>
+        <option value="mir">عكس مرآة (للصور والخلفيات المزخرفة)</option></select></div>
+      <div><label>دقة الصورة DPI (للـ JPG/PNG)</label><input id="dpi" type="number" value="300" min="30" max="1200"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="indiv"> مقدار مختلف لكل جانب</label>
+    <div class="grid sides" id="sides">
+      <div><label>فوق</label><input id="st" type="number" value="3" min="0" step="0.5"></div>
+      <div><label>تحت</label><input id="sb" type="number" value="3" min="0" step="0.5"></div>
+      <div><label>يمين</label><input id="sr" type="number" value="3" min="0" step="0.5"></div>
+      <div><label>شمال</label><input id="sl" type="number" value="3" min="0" step="0.5"></div>
+    </div>
+    <p class="note" id="dpinote">الزيادة بتتضاف برا مقاس الملف الأصلي: المقاس الجديد = الأصلي + الزيادة من كل جانب. التصميم الأصلي بيفضل زي ما هو بالظبط في النص.</p>
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script>
+
+</script>
+<script>
+"use strict";
+/* ---------- core ---------- */
+function reflect(i,n){const p=2*n;i%=p;if(i<0)i+=p;return i<n?i:p-1-i}
+function autoMode(d,W,H,side,bpx){
+  // does the edge line differ from the content a little deeper? flat => repeat edge; busy => mirror
+  const horiz=(side==='t'||side==='b');
+  const len=horiz?W:H, dep=horiz?H:W;
+  const D=Math.max(2,Math.min(Math.round(bpx),Math.floor(dep/4)));
+  let sum=0,cnt=0;
+  const step=Math.max(1,Math.floor(len/400));
+  for(let k=0;k<len;k+=step){
+    let a,b;
+    if(side==='t'){a=(0*W+k)*4;b=((D-1)*W+k)*4}
+    else if(side==='b'){a=((H-1)*W+k)*4;b=((H-D)*W+k)*4}
+    else if(side==='l'){a=(k*W+0)*4;b=(k*W+D-1)*4}
+    else {a=(k*W+W-1)*4;b=(k*W+W-D)*4}
+    sum+=(Math.abs(d[a]-d[b])+Math.abs(d[a+1]-d[b+1])+Math.abs(d[a+2]-d[b+2]))/3;cnt++;
+  }
+  return (sum/cnt)<14?'rep':'mir';
+}
+
+/* ---------- smart (natural continuation) extension ---------- */
+let _seed=12345;function rnd(){_seed=(_seed*1664525+1013904223)>>>0;return _seed/4294967296}
+function rotCW(img){
+  const W=img.w,H=img.h;const s=new Uint32Array(img.data.buffer);
+  const out=new Uint8ClampedArray(W*H*4);const o=new Uint32Array(out.buffer);
+  const NW=H,NH=W; // new width = old height
+  for(let y=0;y<NH;y++){for(let x=0;x<NW;x++){o[y*NW+x]=s[(H-1-x)*W+y]}}
+  return {w:NW,h:NH,data:out};
+}
+function boxSmooth(a,r){const n=a.length,o=new Float32Array(n);let sum=0,cnt=0;
+  for(let i=0;i<Math.min(n,r+1);i++){sum+=a[i];cnt++}
+  for(let i=0;i<n;i++){o[i]=sum/cnt;const add=i+r+1,rem=i-r;
+    if(add<n){sum+=a[add];cnt++}if(rem>=0){sum-=a[rem];cnt--}}
+  return o}
+function maxJump(src,W,bx,B){let m=0;for(let c=1;c<B;c++){const a=(bx+c)*4,b=a-4;
+  const dl=Math.abs(src[a]-src[b])+Math.abs(src[a+1]-src[b+1])+Math.abs(src[a+2]-src[b+2]);if(dl>m)m=dl}return m/3}
+function fracChanging(src,W,bx,B,ov){let n=0;
+  for(let c=0;c<B;c++){const a=(bx+c)*4,b=((ov-1)*W+bx+c)*4;
+    const dl=Math.abs(src[a]-src[b])+Math.abs(src[a+1]-src[b+1])+Math.abs(src[a+2]-src[b+2]);if(dl>45)n++}
+  return n/B}
+function extendTop(img,d){
+  const W=img.w,H=img.h,src=img.data;
+  const NH=H+d;
+  const out=new Uint8ClampedArray(W*NH*4);
+  out.set(src,d*W*4);
+  if(d<=0)return {w:W,h:NH,data:out};
+  const ov=Math.max(3,Math.min(8,Math.floor(H/8)));
+  const S=Math.min(H-d-ov-1,Math.max(4*d,90));
+  if(S<0||W<24){ // tiny image: plain edge repeat
+    for(let y=0;y<d;y++)out.set(src.subarray(0,W*4),y*W*4);
+    return {w:W,h:NH,data:out}}
+  const B=Math.min(W,Math.max(20,Math.min(72,Math.round(d*1.5)))),ox=Math.max(4,B>>2),step=B-ox;
+  // smoothed edge colour per column (rows 0..1)
+  const em=[new Float32Array(W),new Float32Array(W),new Float32Array(W)];
+  for(let x=0;x<W;x++)for(let c=0;c<3;c++)em[c][x]=(src[x*4+c]+src[(W+x)*4+c])/2;
+  const ems=em.map(a=>boxSmooth(a,10));
+  const lum=(buf,i)=>0.299*buf[i]+0.587*buf[i+1]+0.114*buf[i+2];
+  const stdRegion=(buf,ww,x,y,w,h,stp)=>{let s=0,s2=0,n=0;for(let yy=y;yy<y+h;yy+=stp)for(let xx=x;xx<x+w;xx+=stp){const l=lum(buf,(yy*ww+xx)*4);s+=l;s2+=l*l;n++}const m=s/n;return Math.sqrt(Math.max(0,s2/n-m*m))};
+  let prevEnd=0;
+  for(let x0=0;x0<W;){
+    let bx=x0;if(bx+B>W)bx=W-B;
+    const lo=bx===0?0:Math.max(0,prevEnd-bx);
+    const stdE=stdRegion(src,W,bx,0,B,ov,1);
+    let block=new Float32Array(B*d*3);
+    let smoothFill=false;
+    if(stdE<3.0){smoothFill=true;
+      const K=Math.min(12,ov+4,H-2);
+      for(let c=0;c<B;c++){for(let ch=0;ch<3;ch++){
+        let sl=(ems[ch][bx+c]-(src[(K*W+bx+c)*4+ch]+src[((K-1)*W+bx+c)*4+ch])/2)/(K-0.5);
+        const lim=25/d;if(sl>lim)sl=lim;if(sl<-lim)sl=-lim;
+        if(Math.abs(sl)<0.02)sl=0;
+        for(let r=0;r<d;r++){block[(r*B+c)*3+ch]=ems[ch][bx+c]+sl*(d-r)*Math.exp(-(d-r)/(1.5*d))}}}
+      // add grain like the real edge so the bleed does not look flat or streaky
+      const sg=[0,0,0];
+      for(let ch=0;ch<3;ch++){let q=0,n=0;for(let r=0;r<ov;r++)for(let c=1;c<B-1;c++){const i=(r*W+bx+c)*4+ch;const v=src[i]-(src[i-4]+src[i+4])/2;q+=v*v;n++}sg[ch]=Math.min(12,Math.sqrt(q/n/1.5))}
+      for(let r=0;r<d;r++)for(let c=0;c<B;c++){
+        const u1=Math.max(1e-9,rnd()),u2=rnd();const g=Math.sqrt(-2*Math.log(u1))*Math.cos(6.283185*u2);
+        for(let ch=0;ch<3;ch++)block[(r*B+c)*3+ch]+=g*sg[ch]}
+    }else if(maxJump(src,W,bx,B)>60&&fracChanging(src,W,bx,B,ov)<0.12){
+      // structure runs straight out of the edge (a shape boundary crossing it): carry it straight out
+      for(let c=0;c<B;c++)for(let ch=0;ch<3;ch++){const v=src[(bx+c)*4+ch];for(let r=0;r<d;r++)block[(r*B+c)*3+ch]=v}
+    }else{
+      let best=1e18,bxs=0,bys=0;
+      const evalC=(sx,sy,limit)=>{
+        let cost=0,n=0;
+        for(let r=0;r<ov;r++){const a=((sy+d+r)*W+sx)*4,b=(r*W+bx)*4;
+          for(let c=0;c<B;c++){const i=a+c*4,j=b+c*4;const d0=src[i]-src[j],d1=src[i+1]-src[j+1],d2=src[i+2]-src[j+2];cost+=d0*d0+d1*d1+d2*d2}}
+        cost/=(B*ov*3);
+        if(cost>limit)return cost;
+        if(lo>0){let lc=0;for(let r=0;r<d;r++){const a=((sy+r)*W+sx)*4,b=((r)*W+bx)*4;
+          for(let c=0;c<lo;c++){const i=a+c*4;const o=((r*W)+bx+c)*4; /* out buffer row r */
+            const e0=src[i]-out[o],e1=src[i+1]-out[o+1],e2=src[i+2]-out[o+2];lc+=e0*e0+e1*e1+e2*e2}}
+          cost+=lc/(lo*d*3)}
+        if(cost>limit)return cost;
+        const ss=stdRegion(src,W,sx,sy,B,d,2);cost+=3*(ss-stdE)*(ss-stdE);
+        return cost};
+      const N=260;
+      for(let k=0;k<N;k++){
+        let sx,sy=Math.floor(rnd()*(S+1));
+        if(rnd()<0.7){sx=bx+Math.round((rnd()*2-1)*B*5)}else sx=Math.floor(rnd()*(W-B+1));
+        sx=Math.max(0,Math.min(W-B,sx));
+        const c=evalC(sx,sy,best);if(c<best){best=c;bxs=sx;bys=sy}}
+      for(let k=0;k<60;k++){
+        const sx=Math.max(0,Math.min(W-B,bxs+Math.round((rnd()*2-1)*4))),sy=Math.max(0,Math.min(S,bys+Math.round((rnd()*2-1)*4)));
+        const c=evalC(sx,sy,best);if(c<best){best=c;bxs=sx;bys=sy}}
+      // colour correction toward the real edge, strongest at the edge, fading outward
+      const cor=[new Float32Array(B),new Float32Array(B),new Float32Array(B)];
+      for(let c=0;c<B;c++)for(let ch=0;ch<3;ch++){
+        const real=(src[(bx+c)*4+ch]+src[(W+bx+c)*4+ch])/2;
+        const sv=(src[((bys+d)*W+bxs+c)*4+ch]+src[((bys+d+1)*W+bxs+c)*4+ch])/2;
+        cor[ch][c]=real-sv}
+      const cs=cor.map(a=>boxSmooth(a,10));
+      for(let r=0;r<d;r++){const w=Math.pow((r+1)/d,1.5);
+        for(let c=0;c<B;c++){const i=((bys+r)*W+bxs+c)*4,o=(r*B+c)*3;
+          for(let ch=0;ch<3;ch++)block[o+ch]=src[i+ch]+cs[ch][c]*w}}
+    }
+    // paste with horizontal feather
+    for(let r=0;r<d;r++)for(let c=0;c<B;c++){
+      const a=c<lo?(c+0.5)/lo:1;const o=(r*B+c)*3,p=(r*W+bx+c)*4;
+      for(let ch=0;ch<3;ch++){const v=block[o+ch];out[p+ch]=a*v+(1-a)*out[p+ch]}
+      out[p+3]=255}
+    prevEnd=bx+B;
+    if(bx+B>=W)break;
+    x0=bx+step;
+  }
+  return {w:W,h:NH,data:out};
+}
+function extendSmart(src,b){
+  const W=src.width,H=src.height;
+  const id=src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H);
+  let img={w:W,h:H,data:new Uint8ClampedArray(id.data)};
+  _seed=12345;
+  for(const s of ['t','l','b','r']){img=extendTop(img,b[s]);img=rotCW(img)}
+  const out=document.createElement('canvas');out.width=img.w;out.height=img.h;
+  out.getContext('2d').putImageData(new ImageData(img.data,img.w,img.h),0,0);
+  return out;
+}
+function extendCanvas(src,b,modeSel){
+  if(modeSel==='smart'){const c=extendSmart(src,b);return {canvas:c,modes:{t:'smart',r:'smart',b:'smart',l:'smart'}}}
+  const W=src.width,H=src.height;
+  const sd=src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H);
+  const d=sd.data;
+  const modes={};
+  for(const s of ['t','r','b','l']){
+    const bp=b[s];
+    modes[s]= bp<=0?'rep':(modeSel==='auto'?autoMode(d,W,H,s,bp):modeSel);
+  }
+  const NW=W+b.l+b.r,NH=H+b.t+b.b;
+  const xm=new Int32Array(NW),ym=new Int32Array(NH);
+  for(let x=0;x<NW;x++){let sx=x-b.l;
+    if(sx<0)sx=modes.l==='mir'?reflect(-sx-1,W):0;
+    else if(sx>=W)sx=modes.r==='mir'?W-1-reflect(sx-W,W):W-1;
+    xm[x]=sx}
+  for(let y=0;y<NH;y++){let sy=y-b.t;
+    if(sy<0)sy=modes.t==='mir'?reflect(-sy-1,H):0;
+    else if(sy>=H)sy=modes.b==='mir'?H-1-reflect(sy-H,H):H-1;
+    ym[y]=sy}
+  const s32=new Uint32Array(d.buffer,d.byteOffset,W*H);
+  const out=document.createElement('canvas');out.width=NW;out.height=NH;
+  const octx=out.getContext('2d');
+  const od=octx.createImageData(NW,NH);
+  const o32=new Uint32Array(od.data.buffer);
+  for(let y=0;y<NH;y++){const ro=ym[y]*W,wo=y*NW;for(let x=0;x<NW;x++)o32[wo+x]=s32[ro+xm[x]]}
+  octx.putImageData(od,0,0);
+  return {canvas:out,modes};
+}
+function jpegSetDpi(u8,dpi){
+  // canvas.toBlob JPEG starts with FFD8 FFE0 JFIF
+  if(u8[0]===0xFF&&u8[1]===0xD8&&u8[2]===0xFF&&u8[3]===0xE0&&u8[6]===0x4A&&u8[7]===0x46){
+    u8[13]=1;u8[14]=(dpi>>8)&255;u8[15]=dpi&255;u8[16]=(dpi>>8)&255;u8[17]=dpi&255}
+  return u8;
+}
+function pngSetDpi(u8,dpi){
+  const ppm=Math.round(dpi/0.0254);
+  const chunk=new Uint8Array(21);const dv=new DataView(chunk.buffer);
+  dv.setUint32(0,9);chunk.set([0x70,0x48,0x59,0x73],4);dv.setUint32(8,ppm);dv.setUint32(12,ppm);chunk[16]=1;
+  const crc=crc32(chunk.subarray(4,17));dv.setUint32(17,crc);
+  const pos=33; const res=new Uint8Array(u8.length+21);
+  res.set(u8.subarray(0,pos));res.set(chunk,pos);res.set(u8.subarray(pos),pos+21);return res;
+}
+let _crct;function crc32(b){if(!_crct){_crct=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;_crct[n]=c>>>0}}
+  let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=_crct[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function readDpi(u8){
+  try{
+    if(u8[0]===0xFF&&u8[1]===0xD8){
+      let p=2;
+      while(p<u8.length-4){
+        if(u8[p]!==0xFF)break;const m=u8[p+1];const len=(u8[p+2]<<8)|u8[p+3];
+        if(m===0xE0&&u8[p+4]===0x4A&&u8[p+5]===0x46){const u=u8[p+11];const x=(u8[p+12]<<8)|u8[p+13];if(u===1&&x>1)return x;if(u===2&&x>1)return Math.round(x*2.54)}
+        if(m===0xE1&&u8[p+4]===0x45&&u8[p+5]===0x78){const t=p+10;const le=u8[t]===0x49;const dv=new DataView(u8.buffer,u8.byteOffset);
+          const g16=o=>dv.getUint16(o,le),g32=o=>dv.getUint32(o,le);
+          const ifd=t+g32(t+4);const n=g16(ifd);let xr=0,ru=2;
+          for(let i=0;i<n;i++){const e=ifd+2+i*12;const tag=g16(e);
+            if(tag===0x011A){const off=t+g32(e+8);xr=g32(off)/g32(off+4)}
+            if(tag===0x0128)ru=g16(e+8)}
+          if(xr>1)return Math.round(ru===3?xr*2.54:xr)}
+        if(m===0xDA)break;
+        p+=2+len}
+    }else if(u8[0]===0x89&&u8[1]===0x50){
+      let p=8;const dv=new DataView(u8.buffer,u8.byteOffset);
+      while(p<u8.length-12){const len=dv.getUint32(p);const t=String.fromCharCode(u8[p+4],u8[p+5],u8[p+6],u8[p+7]);
+        if(t==='pHYs'){const x=dv.getUint32(p+8);if(u8[p+16]===1&&x>0)return Math.round(x*0.0254)}
+        if(t==='IDAT')break;p+=12+len}
+    }
+  }catch(e){}
+  return 0;
+}
+let _pdfjs=null,_pdfBlobUrls=null;
+async function getPdfjs(){
+  if(_pdfjs)return _pdfjs;
+  const base='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+  _pdfjs=await import(base+'pdf.min.mjs');
+  const wtxt=await (await fetch(base+'pdf.worker.min.mjs')).text();
+  _pdfjs.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([wtxt],{type:'text/javascript'}));
+  return _pdfjs;
+}
+function toBlob(canvas,type,q){return new Promise(r=>canvas.toBlob(r,type,q))}
+async function blobU8(b){return new Uint8Array(await b.arrayBuffer())}
+
+/* ---------- UI ---------- */
+const $=id=>document.getElementById(id);
+const list=$('list');
+window.__results=[];
+function unitToMm(v,u){return u==='mm'?v:u==='cm'?v*10:u==='pt'?v*25.4/72:v}
+function getBleedMm(){
+  const u=$('unit').value;
+  if($('indiv').checked)return{t:unitToMm(+$('st').value||0,u),b:unitToMm(+$('sb').value||0,u),r:unitToMm(+$('sr').value||0,u),l:unitToMm(+$('sl').value||0,u)};
+  const v=unitToMm(+$('amt').value||0,u);return{t:v,b:v,r:v,l:v};
+}
+$('indiv').onchange=()=>{$('sides').classList.toggle('on',$('indiv').checked)};
+const drop=$('drop');
+drop.onclick=()=>$('fin').click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');handle([...e.dataTransfer.files])};
+$('fin').onchange=e=>{handle([...e.target.files]);e.target.value=''};
+
+function fmt(n){return (Math.round(n*10)/10).toString()}
+function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+
+async function handle(files){
+  for(const f of files){
+    const ext=(f.name.split('.').pop()||'').toLowerCase();
+    const card=el('div','card file');list.prepend(card);
+    const head=el('div','fhead');const nm=el('div','fname');nm.textContent=f.name;head.append(nm);
+    const meta=el('div','meta','جاري المعالجة...');head.append(meta);card.append(head);
+    const prog=el('div','prog','<i></i>');card.append(prog);
+    try{
+      if(ext==='pdf')await doPdf(f,card,meta,prog);
+      else if(['jpg','jpeg','png'].includes(ext))await doImage(f,ext,card,meta,prog);
+      else throw new Error('نوع الملف مش مدعوم (JPG / PNG / PDF بس)');
+    }catch(e){meta.className='meta err';meta.textContent='فشل: '+(e&&e.message||e);console.error(e)}
+    prog.remove();
+  }
+}
+function addPreviews(card,beforeEl,afterCanvas,b,wpx,hpx){
+  const pv=el('div','pv');
+  const l=el('div','pvbox','<h4>قبل</h4>');const lc=el('div','cv');lc.append(beforeEl);l.append(lc);
+  const r=el('div','pvbox','<h4>بعد (الخط الوردي = حد القص الأصلي)</h4>');const rc=el('div','cv');
+  const shown=document.createElement('canvas');shown.width=afterCanvas.width;shown.height=afterCanvas.height;shown.getContext('2d').drawImage(afterCanvas,0,0);
+  rc.append(shown);
+  const trim=el('div','trim');
+  const NW=wpx+b.l+b.r,NH=hpx+b.t+b.b;
+  trim.style.left=(b.l/NW*100)+'%';trim.style.top=(b.t/NH*100)+'%';trim.style.width=(wpx/NW*100)+'%';trim.style.height=(hpx/NH*100)+'%';
+  rc.append(trim);r.append(rc);pv.append(l,r);card.append(pv);
+}
+function addDownload(card,blob,name,label){
+  const url=URL.createObjectURL(blob);
+  const row=el('div','row');
+  const a=el('a');a.href=url;a.download=name;const btn=el('button','',label);a.append(btn);row.append(a);
+  card.append(row);
+  window.__results.push({name,blob});
+  return url;
+}
+function modesText(m){if(m.t==='smart')return 'طريقة المد: تكملة طبيعية للتصميم';const t={rep:'تكرار الحافة',mir:'مرآة'};return `فوق: ${t[m.t]} · تحت: ${t[m.b]} · يمين: ${t[m.r]} · شمال: ${t[m.l]}`}
+
+async function doImage(f,ext,card,meta,prog){
+  const u8=new Uint8Array(await f.arrayBuffer());
+  let dpi=readDpi(u8);
+  let dpiUsed=dpi>1?dpi:(+$('dpi').value||300);
+  // detected DPI wins only if the user left the default untouched
+  const bmm=getBleedMm();
+  const bmp=await createImageBitmap(new Blob([u8],{type:ext==='png'?'image/png':'image/jpeg'}));
+  const W=bmp.width,H=bmp.height;
+  const src=document.createElement('canvas');src.width=W;src.height=H;
+  const sctx=src.getContext('2d',{willReadFrequently:true});
+  sctx.fillStyle='#fff';sctx.fillRect(0,0,W,H);sctx.drawImage(bmp,0,0);
+  const px=mm=>Math.max(0,Math.round(mm/25.4*dpiUsed));
+  const b={t:px(bmm.t),b:px(bmm.b),r:px(bmm.r),l:px(bmm.l)};
+  const unitIsPx=$('unit').value==='px';
+  if(unitIsPx){const v=$('indiv').checked?{t:+$('st').value,b:+$('sb').value,r:+$('sr').value,l:+$('sl').value}:{t:+$('amt').value,b:+$('amt').value,r:+$('amt').value,l:+$('amt').value};b.t=Math.round(v.t);b.b=Math.round(v.b);b.r=Math.round(v.r);b.l=Math.round(v.l)}
+  prog.firstChild.style.width='40%';
+  await new Promise(r=>setTimeout(r,10));
+  const {canvas,modes}=extendCanvas(src,b,$('mode').value);
+  prog.firstChild.style.width='80%';
+  let blob,out;
+  if(ext==='png'){blob=await toBlob(canvas,'image/png');out=pngSetDpi(await blobU8(blob),dpiUsed);blob=new Blob([out],{type:'image/png'})}
+  else{blob=await toBlob(canvas,'image/jpeg',0.98);out=jpegSetDpi(await blobU8(blob),dpiUsed);blob=new Blob([out],{type:'image/jpeg'})}
+  const mmW=W/dpiUsed*25.4,mmH=H/dpiUsed*25.4,nW=canvas.width/dpiUsed*25.4,nH=canvas.height/dpiUsed*25.4;
+  meta.innerHTML=`<span class="badge">تم</span> الأصلي ${fmt(mmW)}×${fmt(mmH)} مم → الجديد ${fmt(nW)}×${fmt(nH)} مم · ${W}×${H} → ${canvas.width}×${canvas.height} بكسل عند ${dpiUsed} DPI${dpi>1?' (من الملف)':' (افتراضي، غيّره لو غلط)'}<br>${modesText(modes)}`;
+  const img=document.createElement('canvas');img.width=W;img.height=H;img.getContext('2d').drawImage(src,0,0);
+  addPreviews(card,img,canvas,b,W,H);
+  const base=f.name.replace(/\.[^.]+$/,'');
+  addDownload(card,blob,`${base}-bleed.${ext==='png'?'png':'jpg'}`,'تحميل الملف بعد الزيادة');
+  const pdfBtn=el('button','sec','تحميل PDF بنفس المقاس');
+  card.lastChild.append(pdfBtn);
+  pdfBtn.onclick=async()=>{
+    const doc=await PDFLib.PDFDocument.create();
+    const jb=await toBlob(canvas,'image/jpeg',0.98);
+    const im=await doc.embedJpg(await blobU8(jb));
+    const wpt=canvas.width/dpiUsed*72,hpt=canvas.height/dpiUsed*72;
+    const pg=doc.addPage([wpt,hpt]);pg.drawImage(im,{x:0,y:0,width:wpt,height:hpt});
+    const tx=b.l/dpiUsed*72,tb=b.b/dpiUsed*72;
+    pg.setTrimBox(tx,tb,W/dpiUsed*72,H/dpiUsed*72);
+    const bytes=await doc.save();const pb=new Blob([bytes],{type:'application/pdf'});
+    const a=el('a');a.href=URL.createObjectURL(pb);a.download=`${base}-bleed.pdf`;document.body.append(a);a.click();a.remove();
+  };
+}
+
+async function doPdf(f,card,meta,prog){
+  const bytes=new Uint8Array(await f.arrayBuffer());
+  const pdfjs=await getPdfjs();
+  const task=pdfjs.getDocument({data:bytes.slice(),isEvalSupported:false});
+  const pdf=await task.promise;
+  const srcDoc=await PDFLib.PDFDocument.load(bytes,{ignoreEncryption:true});
+  const out=await PDFLib.PDFDocument.create();
+  const bmm=getBleedMm();
+  const dpiTarget=Math.max(72,+$('dpi').value||300);
+  let firstBefore=null,firstAfter=null,firstB=null,firstW=0,firstH=0,modesInfo=null,sizeTxt='';
+  let flattened=false;
+  for(let i=1;i<=pdf.numPages;i++){
+    prog.firstChild.style.width=(i-1)/pdf.numPages*100+'%';
+    const page=await pdf.getPage(i);
+    const vp1=page.getViewport({scale:1});
+    let dpi=dpiTarget;
+    const maxPx=90e6;
+    if((vp1.width/72*dpi)*(vp1.height/72*dpi)>maxPx)dpi=Math.floor(Math.sqrt(maxPx/(vp1.width/72*vp1.height/72)));
+    const s=dpi/72;
+    const vp=page.getViewport({scale:s});
+    const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+    const ctx=c.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+    await page.render({canvasContext:ctx,viewport:vp}).promise;
+    const unitPx=$('unit').value==='px';
+    const mmToPt=mm=>unitPx?mm*72/dpi: mm/25.4*72; // px unit: value already stored as px-in-mm (see below)
+    let bpt;
+    if(unitPx){const v=$('indiv').checked?{t:+$('st').value,b:+$('sb').value,r:+$('sr').value,l:+$('sl').value}:{t:+$('amt').value,b:+$('amt').value,r:+$('amt').value,l:+$('amt').value};bpt={t:v.t*72/dpi,b:v.b*72/dpi,r:v.r*72/dpi,l:v.l*72/dpi}}
+    else bpt={t:bmm.t/25.4*72,b:bmm.b/25.4*72,r:bmm.r/25.4*72,l:bmm.l/25.4*72};
+    const bpx={t:Math.round(bpt.t*s),b:Math.round(bpt.b*s),r:Math.round(bpt.r*s),l:Math.round(bpt.l*s)};
+    const {canvas,modes}=extendCanvas(c,bpx,$('mode').value);
+    const wpt=c.width/s,hpt=c.height/s;
+    const nWpt=canvas.width/s,nHpt=canvas.height/s;
+    const np=out.addPage([nWpt,nHpt]);
+    const rotated=(page.rotate||0)%360!==0;
+    const strip=async(sx,sy,sw,sh)=>{
+      if(sw<=0||sh<=0)return;
+      const t=document.createElement('canvas');t.width=sw;t.height=sh;t.getContext('2d').drawImage(canvas,sx,sy,sw,sh,0,0,sw,sh);
+      const im=await out.embedJpg(await blobU8(await toBlob(t,'image/jpeg',0.95)));
+      np.drawImage(im,{x:sx/s,y:nHpt-(sy+sh)/s,width:sw/s,height:sh/s});
+    };
+    if(rotated){ // fall back to a flat picture of the page
+      flattened=true;await strip(0,0,canvas.width,canvas.height);
+    }else{
+      const ov=3;
+      await strip(0,0,canvas.width,bpx.t+ov);
+      await strip(0,canvas.height-bpx.b-ov,canvas.width,bpx.b+ov);
+      await strip(0,bpx.t,bpx.l+ov,c.height);
+      await strip(canvas.width-bpx.r-ov,bpx.t,bpx.r+ov,c.height);
+      const [x0,y0,x1,y1]=page.view;
+      const sp=srcDoc.getPage(i-1);
+      const emb=await out.embedPage(sp,{left:x0,bottom:y0,right:x1,top:y1});
+      np.drawPage(emb,{x:bpt.l,y:bpt.b,width:x1-x0,height:y1-y0});
+    }
+    np.setTrimBox(bpt.l,bpt.b,wpt,hpt);
+    np.setBleedBox(0,0,nWpt,nHpt);
+    if(i===1){
+      const prev=document.createElement('canvas');prev.width=c.width;prev.height=c.height;prev.getContext('2d').drawImage(c,0,0);
+      firstBefore=prev;firstAfter=canvas;firstB=bpx;firstW=c.width;firstH=c.height;modesInfo=modes;
+      sizeTxt=`${fmt(wpt/72*25.4)}×${fmt(hpt/72*25.4)} مم → ${fmt(nWpt/72*25.4)}×${fmt(nHpt/72*25.4)} مم`;
+    }
+  }
+  const outBytes=await out.save();
+  const blob=new Blob([outBytes],{type:'application/pdf'});
+  meta.innerHTML=`<span class="badge">تم</span> ${pdf.numPages} صفحة · الصفحة الأولى: ${sizeTxt}<br>${modesText(modesInfo)}${flattened?'<br><span class="err">فيه صفحة متدوّرة اتحولت لصورة كاملة</span>':'<br>التصميم الأصلي (نصوص وخطوط) محفوظ فوق الزيادة من غير تغيير، وحد القص (TrimBox) متسجل في الملف.'}`;
+  addPreviews(card,firstBefore,firstAfter,firstB,firstW,firstH);
+  addDownload(card,blob,f.name.replace(/\.pdf$/i,'')+'-bleed.pdf','تحميل PDF بعد الزيادة');
+}
+</script>
+</body>
+</html>
