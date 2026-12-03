@@ -1,0 +1,97 @@
+name: build-offline
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-offline.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build offline package and publish as a release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          P=$PWD/pkg/bleed-offline
+          mkdir -p $P/lib $P/model
+          cd pkg && npm init -y >/dev/null && npm i --no-audit --no-fund pdf-lib@1.17.1 pdfjs-dist@4.10.38 onnxruntime-web@1.31.1 >/dev/null && cd ..
+          D=pkg/node_modules
+          cp $D/pdf-lib/dist/pdf-lib.min.js $D/pdfjs-dist/build/pdf.min.mjs $D/pdfjs-dist/build/pdf.worker.min.mjs $P/lib/
+          O=$D/onnxruntime-web/dist
+          cp $O/ort.webgpu.min.js $O/ort-wasm-simd-threaded.asyncify.mjs $O/ort-wasm-simd-threaded.asyncify.wasm $P/lib/
+          cat model/lama.part* > $P/model/lama_fp32.onnx
+          sha256sum $P/model/lama_fp32.onnx | grep -q 1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6
+          python3 - <<'PY'
+          import os
+          s=open('index.html',encoding='utf-8').read()
+          s=s.replace('<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>','<script src="lib/pdf-lib.min.js"></script>\n<script>window.BLEED_CFG={ort:new URL("./lib/",location.href).href,model:"./model/lama_fp32.onnx"};</script>')
+          s=s.replace("const base='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';","const base=new URL('./lib/',location.href).href;")
+          open(os.environ.get('P','pkg/bleed-offline')+'/index.html','w',encoding='utf-8').write(s)
+          PY
+          cat > $P/start.ps1 <<'PSEOF'
+          $ErrorActionPreference = 'Stop'
+          $root = $PSScriptRoot
+          $types = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript'; '.mjs'='text/javascript'; '.wasm'='application/wasm'; '.onnx'='application/octet-stream'; '.css'='text/css'; '.json'='application/json' }
+          $listener = $null; $port = 0
+          foreach ($p in 8765..8785) {
+            try { $l = New-Object System.Net.HttpListener; $l.Prefixes.Add("http://localhost:$p/"); $l.Start(); $listener = $l; $port = $p; break } catch { }
+          }
+          if (-not $listener) { Write-Host 'Could not start the local server.'; Read-Host 'Press Enter'; exit 1 }
+          Write-Host "Bleed tool is running at http://localhost:$port/  (close this window to stop it)"
+          Start-Process "http://localhost:$port/"
+          while ($listener.IsListening) {
+            $ctx = $listener.GetContext()
+            try {
+              $rel = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath.TrimStart('/'))
+              if ($rel -eq '') { $rel = 'index.html' }
+              $file = [IO.Path]::GetFullPath((Join-Path $root $rel))
+              $res = $ctx.Response
+              $res.Headers.Add('Cross-Origin-Opener-Policy', 'same-origin')
+              $res.Headers.Add('Cross-Origin-Embedder-Policy', 'require-corp')
+              if ($file.StartsWith($root) -and (Test-Path -LiteralPath $file -PathType Leaf)) {
+                $ext = [IO.Path]::GetExtension($file).ToLower()
+                if ($types.ContainsKey($ext)) { $res.ContentType = $types[$ext] } else { $res.ContentType = 'application/octet-stream' }
+                $fs = [IO.File]::OpenRead($file)
+                $res.ContentLength64 = $fs.Length
+                $fs.CopyTo($res.OutputStream)
+                $fs.Close()
+              } else { $res.StatusCode = 404 }
+              $res.OutputStream.Close()
+            } catch { try { $ctx.Response.Abort() } catch { } }
+          }
+          PSEOF
+          cat > $P/start.command <<'CMDEOF'
+          #!/bin/bash
+          cd "$(dirname "$0")"
+          python3 - <<'PY'
+          import http.server, socketserver, webbrowser
+          class H(http.server.SimpleHTTPRequestHandler):
+              extensions_map={**http.server.SimpleHTTPRequestHandler.extensions_map,'.wasm':'application/wasm','.mjs':'text/javascript','.js':'text/javascript'}
+              def end_headers(self):
+                  self.send_header('Cross-Origin-Opener-Policy','same-origin');self.send_header('Cross-Origin-Embedder-Policy','require-corp');super().end_headers()
+          socketserver.TCPServer.allow_reuse_address=True
+          with socketserver.ThreadingTCPServer(('127.0.0.1',8765),H) as s:
+              print('Bleed tool: http://localhost:8765/  (Ctrl+C to stop)');webbrowser.open('http://localhost:8765/');s.serve_forever()
+          PY
+          CMDEOF
+          chmod +x $P/start.command
+          printf '@echo off\r\ntitle Bleed tool\r\npowershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0start.ps1"\r\n' > $P/start.bat
+          cat > $P/README-AR.txt <<'RDEOF'
+          أداة زيادة الـ Bleed (تشتغل بدون إنترنت)
+
+          التشغيل على ويندوز:
+          1) انسخ الفولدر كله (bleed-offline) من الفلاشة على الجهاز.
+          2) دوس مرتين على start.bat
+          3) هيفتح المتصفح لوحده على الأداة. سيب نافذة الـ start.bat مفتوحة طول ما بتشتغل.
+          4) اختار "ذكاء اصطناعي سريع"، ارفع الصورة أو الـ PDF، حدد الزيادة بالمم والـ DPI الحقيقي.
+
+          ماك/لينكس: شغل start.command (يحتاج python3).
+          مش بيحتاج تثبيت ولا نت. الملفات ما بتترفع لأي مكان.
+          مهم: لازم تنسخ الفولدر كله بما فيه model و lib.
+          RDEOF
+          cd pkg && zip -qr -1 bleed-offline.zip bleed-offline && ls -l bleed-offline.zip
+          gh release upload offline-v1 bleed-offline.zip --clobber || gh release create offline-v1 bleed-offline.zip --title "Bleed offline package" --notes "Unzip, double-click start.bat (Windows)."
