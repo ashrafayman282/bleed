@@ -301,17 +301,36 @@ async function fetchModel(){
   try{if(cache)await cache.put(KEY,new Response(buf,{headers:{'content-type':'application/octet-stream'}}))}catch(e){}
   return buf;
 }
+const WORKER_SRC=`
+let sess=null,O=null;const T=512;
+onmessage=async e=>{const m=e.data;
+ try{
+  if(m.t==='init'){
+    importScripts(m.base+'ort.webgpu.min.js');O=self.ort;O.env.wasm.wasmPaths=m.base;
+    if(self.crossOriginIsolated)O.env.wasm.numThreads=Math.min(8,self.navigator.hardwareConcurrency||4);
+    const tries=[];if(self.navigator.gpu&&!m.nogpu)tries.push('webgpu');tries.push('wasm');let err,be='';
+    for(const ep of tries){try{sess=await O.InferenceSession.create(m.model,{executionProviders:[ep],graphOptimizationLevel:'all'});be=ep;break}catch(x){err=x}}
+    if(!sess)throw err;postMessage({t:'ready',backend:be});
+  }else if(m.t==='run'){
+    const out=await sess.run({image:new O.Tensor('float32',m.img,[1,3,T,T]),mask:new O.Tensor('float32',m.mk,[1,1,T,T])});
+    const d=out.output.data;postMessage({t:'out',id:m.id,data:d},[d.buffer]);
+  }
+ }catch(x){postMessage({t:'err',id:m.id,msg:String(x&&x.message||x)})}
+};`;
+let _worker=null,_wid=0,_pend={};
 async function getAISession(){
   if(_ortSess)return _ortSess;
   say('تجهيز محرك الذكاء الاصطناعي...');
-  if(!window.ort)await loadScript(ORT_BASE+'ort.webgpu.min.js');
-  ort.env.wasm.wasmPaths=ORT_BASE;try{if(self.crossOriginIsolated)ort.env.wasm.numThreads=Math.min(8,navigator.hardwareConcurrency||4)}catch(e){}
   const model=await fetchModel();
-  say('تشغيل النموذج...');
-  const tries=[];if(navigator.gpu)tries.push('webgpu');tries.push('wasm');
-  let err;
-  for(const ep of tries){try{_ortSess=await ort.InferenceSession.create(model,{executionProviders:[ep],graphOptimizationLevel:'all'});_ortBackend=ep;return _ortSess}catch(e){err=e;console.warn('ep failed',ep,e)}}
-  throw err;
+  say('تشغيل النموذج... (ممكن ياخد حوالي نص دقيقة، الصفحة شغالة عادي)');
+  const w=new Worker(URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'})));
+  _worker=w;
+  w.onmessage=e=>{const m=e.data;const f=_pend[m.id];if(m.t==='out'&&f){delete _pend[m.id];f.res(m.data)}else if(m.t==='err'){if(f){delete _pend[m.id];f.rej(new Error(m.msg))}else if(_pend.init){const q=_pend.init;delete _pend.init;q.rej(new Error(m.msg))}}else if(m.t==='ready'&&_pend.init){const q=_pend.init;delete _pend.init;q.res(m.backend)}};
+  w.onerror=e=>{const q=_pend.init;if(q){delete _pend.init;q.rej(new Error('worker: '+(e.message||'error')))}};
+  const be=await new Promise((res,rej)=>{_pend.init={res,rej};w.postMessage({t:'init',base:ORT_BASE,model,nogpu:false},[model.buffer])});
+  _ortBackend=be;
+  _ortSess={run:(img,mk)=>new Promise((res,rej)=>{const id=++_wid;_pend[id]={res:d=>res({output:{data:d}}),rej};w.postMessage({t:'run',id,img,mk})})};
+  return _ortSess;
 }
 async function extendAI(src,b){
   const W=src.width,H=src.height,T=512;
@@ -342,7 +361,7 @@ async function extendAI(src,b){
       const gi=((ty+y)*NW+tx+x)*4,i=y*T+x;
       img[i]=bd[gi]/255;img[T*T+i]=bd[gi+1]/255;img[2*T*T+i]=bd[gi+2]/255;
       mk[i]=inHole(tx+x,ty+y)?1:0}
-    const out=await sess.run({image:new ort.Tensor('float32',img,[1,3,T,T]),mask:new ort.Tensor('float32',mk,[1,1,T,T])});
+    const out=await sess.run(img,mk);
     const o=out.output.data;
     for(let y=0;y<T;y++)for(let x=0;x<T;x++){
       const i=y*T+x;if(!mk[i])continue;
@@ -381,7 +400,7 @@ async function extendAIFast(src,b){
     mk[i]=(ox>=x0&&ox<x1&&oy>=y0&&oy<y1)?0:1}}
   say('الذكاء الاصطناعي بيولد الزيادة (تمريرة واحدة)...');
   const t0=Date.now();
-  const out=await sess.run({image:new ort.Tensor('float32',img,[1,3,T,T]),mask:new ort.Tensor('float32',mk,[1,1,T,T])});
+  const out=await sess.run(img,mk);
   const o=out.output.data;
   const oc=document.createElement('canvas');oc.width=T;oc.height=T;
   const octx0=oc.getContext('2d');const od0=octx0.createImageData(T,T);
