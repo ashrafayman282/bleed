@@ -95,3 +95,4 @@ jobs:
           RDEOF
           cd pkg && zip -qr -1 bleed-offline.zip bleed-offline && ls -l bleed-offline.zip
           gh release upload offline-v1 bleed-offline.zip --clobber || gh release create offline-v1 bleed-offline.zip --title "Bleed offline package" --notes "Unzip, double-click start.bat (Windows)."
+# rebuild worker fix 1796305525
