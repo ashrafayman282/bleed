@@ -5,79 +5,94 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>زيادة البليد للطباعة</title>
 <style>
-:root{--bg:#0f1218;--card:#181d27;--line:#2a3243;--tx:#e8ecf4;--mut:#93a0b8;--ac:#37c5a0;--ac2:#2a9d82;--warn:#f0b34a}
+:root{--bg:#0b1020;--bg2:#10172b;--card:#141b30;--line:#26304d;--tx:#eef2ff;--mut:#9aa7c7;--ac:#4f8cff;--ac2:#7b5cff;--ok:#33d6a6;--warn:#f0b34a}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font-family:Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.6}
-.wrap{max-width:1000px;margin:0 auto;padding:20px 14px 60px}
-h1{font-size:22px;margin:6px 0 2px}
-.sub{color:var(--mut);margin:0 0 18px;font-size:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
-#drop{border:2px dashed var(--line);border-radius:14px;padding:30px 12px;text-align:center;cursor:pointer;transition:.15s;color:var(--mut)}
-#drop.over,#drop:hover{border-color:var(--ac);color:var(--tx);background:#141a22}
-#drop b{color:var(--tx);font-size:17px;display:block;margin-bottom:4px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
-input[type=number],select{width:100%;background:#0f1218;color:var(--tx);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:16px}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.chk{display:flex;align-items:center;gap:8px;color:var(--tx);font-size:14px;margin-top:10px}
-button{background:var(--ac);color:#06201a;border:0;border-radius:10px;padding:10px 18px;font-size:15px;font-weight:700;cursor:pointer}
-button:hover{background:#4ad8b3}
-button.sec{background:#252d3d;color:var(--tx);font-weight:600}
-button:disabled{opacity:.5;cursor:default}
-.sides{display:none;margin-top:10px}
-.sides.on{display:grid}
-.file{display:grid;grid-template-columns:1fr;gap:10px}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#1a2550 0,transparent 60%),var(--bg);color:var(--tx);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.65;min-height:100vh}
+.wrap{max-width:880px;margin:0 auto;padding:28px 16px 70px}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.logo{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,var(--ac),var(--ac2));display:grid;place-items:center;box-shadow:0 8px 24px rgba(79,140,255,.35)}
+.logo svg{width:26px;height:26px}
+h1{font-size:23px;margin:0;font-weight:800;letter-spacing:.2px}
+.sub{color:var(--mut);margin:2px 0 0;font-size:14px}
+.card{background:linear-gradient(180deg,var(--card),#111729);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#drop{border:2px dashed #34406a;border-radius:16px;padding:34px 14px;text-align:center;cursor:pointer;transition:.18s;color:var(--mut);background:rgba(79,140,255,.04)}
+#drop.over,#drop:hover{border-color:var(--ac);color:var(--tx);background:rgba(79,140,255,.10);transform:translateY(-1px)}
+#drop .ic{width:46px;height:46px;margin:0 auto 8px;display:block;opacity:.9}
+#drop b{color:var(--tx);font-size:18px;display:block;margin-bottom:4px}
+.opts{display:grid;grid-template-columns:1fr;gap:18px}
+.opt h3{font-size:14px;margin:0 0 8px;color:var(--tx);font-weight:700}
+.opt .hint{font-size:12.5px;color:var(--mut);margin-top:6px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;background:#0c1224;border:1px solid var(--line);padding:5px;border-radius:13px}
+.seg button{background:transparent;color:var(--mut);border:0;border-radius:9px;padding:11px 8px;font-size:15px;font-weight:600;cursor:pointer;transition:.15s}
+.seg button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;box-shadow:0 6px 16px rgba(79,140,255,.35)}
+.amt{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.amt input{width:110px;background:#0c1224;color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:20px;font-weight:700;text-align:center}
+.amt input:focus{outline:2px solid var(--ac);border-color:transparent}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:#0c1224;border:1px solid var(--line);color:var(--tx);border-radius:20px;padding:6px 14px;font-size:14px;font-weight:600;cursor:pointer}
+.chip.on{border-color:var(--ac);color:var(--ac)}
+.unitl{color:var(--mut);font-weight:600}
+details.adv{margin-top:14px;color:var(--mut);font-size:13.5px}
+details.adv summary{cursor:pointer;list-style:none}
+details.adv .advb{margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+details.adv input{width:90px;background:#0c1224;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-size:15px;text-align:center}
+.file{display:grid;grid-template-columns:1fr;gap:12px}
 .fhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
 .fname{font-weight:700;direction:ltr;unicode-bidi:plaintext}
 .meta{color:var(--mut);font-size:13px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button.pri,.row button{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border:0;border-radius:12px;padding:12px 20px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(79,140,255,.3)}
+button.sec{background:#1c2542!important;color:var(--tx)!important;box-shadow:none!important;border:1px solid var(--line)!important}
 .pv{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:640px){.pv{grid-template-columns:1fr}}
-.pvbox{background:#0b0e13;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.pvbox{background:#0a0f1d;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
 .pvbox h4{margin:0 0 6px;font-size:13px;color:var(--mut);font-weight:600}
-.cv{position:relative;display:inline-block;max-width:100%;line-height:0;background:repeating-conic-gradient(#222 0 25%,#2c2c2c 0 50%) 0 0/16px 16px}
+.cv{position:relative;display:inline-block;max-width:100%;line-height:0;background:repeating-conic-gradient(#1b2236 0 25%,#222a40 0 50%) 0 0/16px 16px;border-radius:6px;overflow:hidden}
 .cv canvas,.cv img{max-width:100%;max-height:420px;width:auto;height:auto}
 .trim{position:absolute;border:1px dashed #ff3d7f;pointer-events:none;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
-.hide .trim{display:none}
-.note{font-size:13px;color:var(--mut)}
-.err{color:#ff7a7a}
-.prog{height:6px;background:#0b0e13;border-radius:6px;overflow:hidden}
-.prog i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}
-.badge{display:inline-block;background:#10261f;color:var(--ac);border:1px solid #1d4a3b;border-radius:20px;padding:1px 10px;font-size:12px}
+.err{color:#ff8a8a}
+.prog{height:6px;background:#0a0f1d;border-radius:6px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .2s}
+.badge{display:inline-block;background:rgba(51,214,166,.12);color:var(--ok);border:1px solid rgba(51,214,166,.35);border-radius:20px;padding:1px 10px;font-size:12px}
+.foot{color:var(--mut);font-size:12.5px;text-align:center;margin-top:18px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>زيادة البليد (Bleed) للتصميم</h1>
-  <p class="sub">ارفع JPG أو PNG أو PDF، حدد المقدار، والموقع يمد خلفية التصميم من الأطراف بنفس شكلها من غير ما يغير أي حاجة جوه التصميم. الملفات بتتعالج على جهازك ومبتترفعش على أي سيرفر.</p>
+  <div class="top">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M2 6h14a2 2 0 0 1 2 2v14"/></svg></div>
+    <div><h1>زيادة البليد بالذكاء الاصطناعي</h1><p class="sub">ارفع التصميم والأداة بتكمّل الأطراف بشكل طبيعي. التصميم جوه بيفضل زي ما هو.</p></div>
+  </div>
 
   <div class="card">
-    <div id="drop"><b>اسحب الملفات هنا أو دوس للاختيار</b>JPG / PNG / PDF (ممكن أكتر من ملف)</div>
+    <div id="drop"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#7b9bff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><b>اسحب الملف هنا أو دوس للاختيار</b>JPG / PNG / PDF</div>
     <input id="fin" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" multiple hidden>
   </div>
 
-  <div class="card">
-    <div class="grid">
-      <div><label>مقدار الزيادة</label><input id="amt" type="number" value="3" min="0" step="0.5"></div>
-      <div><label>الوحدة</label><select id="unit"><option value="mm">مم</option><option value="cm">سم</option><option value="pt">نقطة (pt)</option><option value="px">بكسل</option></select></div>
-      <div><label>طريقة المد</label><select id="mode">
-        <option value="ai">ذكاء اصطناعي: توليد الزيادة (الأفضل، أبطأ)</option>
-        <option value="smart">ذكي: تكملة طبيعية سريعة</option>
-        <option value="auto">سريع: تكرار أو مرآة حسب الحافة</option>
-        <option value="rep">تكرار لون/خط الحافة</option>
-        <option value="mir">عكس مرآة (للصور والخلفيات المزخرفة)</option></select></div>
-      <div><label>دقة الصورة DPI (للـ JPG/PNG)</label><input id="dpi" type="number" value="300" min="30" max="1200"></div>
+  <div class="card opts">
+    <div class="opt">
+      <h3>مقدار الزيادة</h3>
+      <div class="amt"><input id="amt" type="number" value="3" min="0" step="0.5" inputmode="decimal"><span class="unitl">مم من كل جانب</span>
+        <div class="chips" id="chips"><span class="chip" data-v="2">2</span><span class="chip on" data-v="3">3</span><span class="chip" data-v="5">5</span></div></div>
     </div>
-    <label class="chk"><input type="checkbox" id="indiv"> مقدار مختلف لكل جانب</label>
-    <div class="grid sides" id="sides">
-      <div><label>فوق</label><input id="st" type="number" value="3" min="0" step="0.5"></div>
-      <div><label>تحت</label><input id="sb" type="number" value="3" min="0" step="0.5"></div>
-      <div><label>يمين</label><input id="sr" type="number" value="3" min="0" step="0.5"></div>
-      <div><label>شمال</label><input id="sl" type="number" value="3" min="0" step="0.5"></div>
+    <div class="opt">
+      <h3>مكان الزيادة</h3>
+      <div class="seg" id="segPlace"><button data-v="out" class="on">زيادة على المقاس (المقاس يكبر)</button><button data-v="in">جوه نفس المقاس (المقاس ثابت)</button></div>
+      <div class="hint" id="placeHint">المقاس الجديد = المقاس الأصلي + الزيادة من كل جانب. التصميم الأصلي كما هو.</div>
     </div>
-    <p class="note" id="dpinote">الزيادة بتتضاف برا مقاس الملف الأصلي: المقاس الجديد = الأصلي + الزيادة من كل جانب. التصميم الأصلي بيفضل زي ما هو بالظبط في النص.</p>
+    <div class="opt">
+      <h3>موديل الذكاء الاصطناعي</h3>
+      <div class="seg" id="segMode"><button data-v="aifast" class="on">سريع</button><button data-v="ai">أعلى جودة (أبطأ)</button></div>
+    </div>
+    <details class="adv"><summary>إعدادات متقدمة</summary><div class="advb"><label for="dpi">دقة الصورة DPI (لو الملف مفيهوش دقة، بنفترض):</label><input id="dpi" type="number" value="300" min="30" max="1200"></div></details>
+    <select id="unit" hidden><option value="mm">mm</option></select>
+    <input type="checkbox" id="indiv" hidden>
+    <input type="hidden" id="mode" value="aifast"><input type="hidden" id="place" value="out">
   </div>
 
   <div id="list"></div>
+  <div class="foot">كل المعالجة بتتم على جهازك. مفيش ملف بيترفع لأي مكان.</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
@@ -255,26 +270,42 @@ function extendCanvas(src,b,modeSel){
 
 /* ---------- AI fill (LaMa inpainting, runs on this device) ---------- */
 const ORT_VER='1.31.1';
-const ORT_BASE='https://cdn.jsdelivr.net/npm/onnxruntime-web@'+ORT_VER+'/dist/';
-const MODEL_URL='https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx';
+const ORT_BASE=(window.BLEED_CFG&&window.BLEED_CFG.ort)||('https://cdn.jsdelivr.net/npm/onnxruntime-web@'+ORT_VER+'/dist/');
+const MODEL_URL=(window.BLEED_CFG&&window.BLEED_CFG.model)||'https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx';
+const LOCAL=!!(window.BLEED_CFG&&window.BLEED_CFG.model);
 let _ortSess=null,CUR_META=null,_ortBackend='';
 function say(t){if(CUR_META)CUR_META.textContent=t}
 function loadScript(src){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>rej(new Error('تعذر تحميل '+src));document.head.append(e)})}
+const TOTAL_BYTES=208044816;
+const PARTS=Array.from({length:9},(_,i)=>new URL('model/lama.part'+String(i).padStart(2,'0'),location.href).href);
+async function dlOne(url,onb){
+  const r=await fetch(url);if(!r.ok)throw new Error('فشل التحميل ('+r.status+')');
+  const rd=r.body.getReader();const ch=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;onb(value.length)}
+  const b=new Uint8Array(got);let o=0;for(const c of ch){b.set(c,o);o+=c.length}return b;
+}
 async function fetchModel(){
-  const cname='bleed-ai-model-v1';
-  let cache=null;try{cache=await caches.open(cname);const hit=await cache.match(MODEL_URL);if(hit){say('تحميل نموذج الذكاء الاصطناعي من الذاكرة...');return new Uint8Array(await hit.arrayBuffer())}}catch(e){}
-  const r=await fetch(MODEL_URL);if(!r.ok)throw new Error('فشل تحميل النموذج ('+r.status+')');
-  const total=+r.headers.get('content-length')||208044816;const rd=r.body.getReader();const chunks=[];let got=0;
-  for(;;){const {done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;say(`أول مرة بس: تحميل نموذج الذكاء الاصطناعي ${Math.round(got/1048576)} / ${Math.round(total/1048576)} ميجا`)}
-  const buf=new Uint8Array(got);let o=0;for(const c of chunks){buf.set(c,o);o+=c.length}
-  try{if(cache)await cache.put(MODEL_URL,new Response(buf,{headers:{'content-type':'application/octet-stream'}}))}catch(e){}
+  const cname='bleed-ai-model-v2',KEY='https://bleed.local/model-v2';
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  let cache=null;if(!LOCAL)try{cache=await caches.open(cname);const hit=await cache.match(KEY);if(hit){say('تحميل نموذج الذكاء الاصطناعي من الذاكرة...');return new Uint8Array(await hit.arrayBuffer())}}catch(e){}
+  let got=0;const onb=n=>{got+=n;say(`أول مرة بس: تحميل نموذج الذكاء الاصطناعي ${Math.round(got/1048576)} / ${Math.round(TOTAL_BYTES/1048576)} ميجا`)};
+  let buf;
+  if(LOCAL){buf=await dlOne(MODEL_URL,onb)}
+  else{
+    try{
+      const parts=await Promise.all(PARTS.map(u=>dlOne(u,onb)));
+      buf=new Uint8Array(parts.reduce((a,p)=>a+p.length,0));let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+      if(buf.length!==TOTAL_BYTES)throw new Error('حجم النموذج غير صحيح');
+    }catch(e){console.warn('parts failed, trying fallback',e);got=0;buf=await dlOne(MODEL_URL,onb)}
+  }
+  try{if(cache)await cache.put(KEY,new Response(buf,{headers:{'content-type':'application/octet-stream'}}))}catch(e){}
   return buf;
 }
 async function getAISession(){
   if(_ortSess)return _ortSess;
   say('تجهيز محرك الذكاء الاصطناعي...');
   if(!window.ort)await loadScript(ORT_BASE+'ort.webgpu.min.js');
-  ort.env.wasm.wasmPaths=ORT_BASE;
+  ort.env.wasm.wasmPaths=ORT_BASE;try{if(self.crossOriginIsolated)ort.env.wasm.numThreads=Math.min(8,navigator.hardwareConcurrency||4)}catch(e){}
   const model=await fetchModel();
   say('تشغيل النموذج...');
   const tries=[];if(navigator.gpu)tries.push('webgpu');tries.push('wasm');
@@ -334,12 +365,41 @@ async function extendAI(src,b){
   octx.drawImage(src,b.l,b.t);
   return out;
 }
+async function extendAIFast(src,b){
+  const W=src.width,H=src.height,T=512;
+  const NW=W+b.l+b.r,NH=H+b.t+b.b;
+  const sess=await getAISession();
+  const base=extendCanvas(src,b,'rep').canvas;
+  const sc=document.createElement('canvas');sc.width=T;sc.height=T;
+  const sx=sc.getContext('2d',{willReadFrequently:true});sx.imageSmoothingEnabled=true;sx.imageSmoothingQuality='high';
+  sx.drawImage(base,0,0,T,T);
+  const id=sx.getImageData(0,0,T,T).data;
+  const img=new Float32Array(3*T*T),mk=new Float32Array(T*T);
+  const inset=2,x0=b.l+inset,y0=b.t+inset,x1=b.l+W-inset,y1=b.t+H-inset;
+  for(let y=0;y<T;y++){const oy=(y+0.5)*NH/T;for(let x=0;x<T;x++){const ox=(x+0.5)*NW/T,i=y*T+x;
+    img[i]=id[i*4]/255;img[T*T+i]=id[i*4+1]/255;img[2*T*T+i]=id[i*4+2]/255;
+    mk[i]=(ox>=x0&&ox<x1&&oy>=y0&&oy<y1)?0:1}}
+  say('الذكاء الاصطناعي بيولد الزيادة (تمريرة واحدة)...');
+  const t0=Date.now();
+  const out=await sess.run({image:new ort.Tensor('float32',img,[1,3,T,T]),mask:new ort.Tensor('float32',mk,[1,1,T,T])});
+  const o=out.output.data;
+  const oc=document.createElement('canvas');oc.width=T;oc.height=T;
+  const octx0=oc.getContext('2d');const od0=octx0.createImageData(T,T);
+  for(let i=0;i<T*T;i++){od0.data[i*4]=Math.max(0,Math.min(255,o[i]+0.5));od0.data[i*4+1]=Math.max(0,Math.min(255,o[T*T+i]+0.5));od0.data[i*4+2]=Math.max(0,Math.min(255,o[2*T*T+i]+0.5));od0.data[i*4+3]=255}
+  octx0.putImageData(od0,0,0);
+  const out2=document.createElement('canvas');out2.width=NW;out2.height=NH;
+  const c2=out2.getContext('2d');c2.imageSmoothingEnabled=true;c2.imageSmoothingQuality='high';
+  c2.drawImage(oc,0,0,NW,NH);
+  c2.drawImage(src,b.l,b.t);
+  prog_(1);console.log('fast pass ms',Date.now()-t0);
+  return out2;
+}
 let prog_=()=>{};
 async function extendAny(src,b,mode,progEl){
   CUR_META&&0;
   prog_=f=>{if(progEl&&progEl.firstChild)progEl.firstChild.style.width=(f*100)+'%'};
-  if(mode==='ai'){
-    try{const c=await extendAI(src,b);return {canvas:c,modes:{t:'ai',r:'ai',b:'ai',l:'ai'}}}
+  if(mode==='ai'||mode==='aifast'){
+    try{const c=mode==='ai'?await extendAI(src,b):await extendAIFast(src,b);return {canvas:c,modes:{t:'ai',r:'ai',b:'ai',l:'ai'}}}
     catch(e){console.warn('AI failed, using smart',e);say('الذكاء الاصطناعي مش متاح ('+(e&&e.message||e)+')، بنستخدم الطريقة الذكية العادية...');await new Promise(r=>setTimeout(r,50));return extendCanvas(src,b,'smart')}
   }
   await new Promise(r=>setTimeout(r,10));
@@ -404,12 +464,16 @@ const $=id=>document.getElementById(id);
 const list=$('list');
 window.__results=[];
 function unitToMm(v,u){return u==='mm'?v:u==='cm'?v*10:u==='pt'?v*25.4/72:v}
-function getBleedMm(){
-  const u=$('unit').value;
-  if($('indiv').checked)return{t:unitToMm(+$('st').value||0,u),b:unitToMm(+$('sb').value||0,u),r:unitToMm(+$('sr').value||0,u),l:unitToMm(+$('sl').value||0,u)};
-  const v=unitToMm(+$('amt').value||0,u);return{t:v,b:v,r:v,l:v};
-}
-$('indiv').onchange=()=>{$('sides').classList.toggle('on',$('indiv').checked)};
+function getBleedMm(){const v=Math.max(0,+$('amt').value||0);return{t:v,b:v,r:v,l:v}}
+(function(){
+  const seg=(id,hid,cb)=>{const e=document.getElementById(id);e.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;[...e.children].forEach(x=>x.classList.toggle('on',x===b));document.getElementById(hid).value=b.dataset.v;cb&&cb(b.dataset.v)}};
+  seg('segPlace','place',v=>{document.getElementById('placeHint').textContent=v==='out'?'المقاس الجديد = المقاس الأصلي + الزيادة من كل جانب. التصميم الأصلي كما هو.':'المقاس النهائي نفس الأصلي. التصميم بيصغر شوية لتحت عشان الزيادة تاخد مكانها من جوه المقاس.'});
+  seg('segMode','mode');
+  const amt=document.getElementById('amt'),chips=document.getElementById('chips');
+  chips.onclick=ev=>{const c=ev.target.closest('.chip');if(!c)return;amt.value=c.dataset.v;sync()};
+  const sync=()=>[...chips.children].forEach(c=>c.classList.toggle('on',+c.dataset.v===+amt.value));
+  amt.oninput=sync;
+})();
 const drop=$('drop');
 drop.onclick=()=>$('fin').click();
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
@@ -471,9 +535,11 @@ async function doImage(f,ext,card,meta,prog){
   const b={t:px(bmm.t),b:px(bmm.b),r:px(bmm.r),l:px(bmm.l)};
   const unitIsPx=$('unit').value==='px';
   if(unitIsPx){const v=$('indiv').checked?{t:+$('st').value,b:+$('sb').value,r:+$('sr').value,l:+$('sl').value}:{t:+$('amt').value,b:+$('amt').value,r:+$('amt').value,l:+$('amt').value};b.t=Math.round(v.t);b.b=Math.round(v.b);b.r=Math.round(v.r);b.l=Math.round(v.l)}
+  let core=src;
+  if($('place').value==='in'){const cw=W-b.l-b.r,ch=H-b.t-b.b;if(cw<16||ch<16)throw new Error('الزيادة أكبر من الصورة');core=document.createElement('canvas');core.width=cw;core.height=ch;const cx=core.getContext('2d');cx.imageSmoothingQuality='high';cx.drawImage(src,0,0,cw,ch)}
   prog.firstChild.style.width='40%';
   await new Promise(r=>setTimeout(r,10));
-  CUR_META=meta;const {canvas,modes}=await extendAny(src,b,$('mode').value,prog);
+  CUR_META=meta;const {canvas,modes}=await extendAny(core,b,$('mode').value,prog);
   prog.firstChild.style.width='80%';
   let blob,out;
   if(ext==='png'){blob=await toBlob(canvas,'image/png');out=pngSetDpi(await blobU8(blob),dpiUsed);blob=new Blob([out],{type:'image/png'})}
@@ -481,7 +547,7 @@ async function doImage(f,ext,card,meta,prog){
   const mmW=W/dpiUsed*25.4,mmH=H/dpiUsed*25.4,nW=canvas.width/dpiUsed*25.4,nH=canvas.height/dpiUsed*25.4;
   meta.innerHTML=`<span class="badge">تم</span> الأصلي ${fmt(mmW)}×${fmt(mmH)} مم → الجديد ${fmt(nW)}×${fmt(nH)} مم · ${W}×${H} → ${canvas.width}×${canvas.height} بكسل عند ${dpiUsed} DPI${dpi>1?' (من الملف)':' (افتراضي، غيّره لو غلط)'}<br>${modesText(modes)}`;
   const img=document.createElement('canvas');img.width=W;img.height=H;img.getContext('2d').drawImage(src,0,0);
-  addPreviews(card,img,canvas,b,W,H);
+  addPreviews(card,img,canvas,b,core.width,core.height);
   const base=f.name.replace(/\.[^.]+$/,'');
   addDownload(card,blob,`${base}-bleed.${ext==='png'?'png':'jpg'}`,'تحميل الملف بعد الزيادة');
   const pdfBtn=el('button','sec','تحميل PDF بنفس المقاس');
@@ -493,7 +559,7 @@ async function doImage(f,ext,card,meta,prog){
     const wpt=canvas.width/dpiUsed*72,hpt=canvas.height/dpiUsed*72;
     const pg=doc.addPage([wpt,hpt]);pg.drawImage(im,{x:0,y:0,width:wpt,height:hpt});
     const tx=b.l/dpiUsed*72,tb=b.b/dpiUsed*72;
-    pg.setTrimBox(tx,tb,W/dpiUsed*72,H/dpiUsed*72);
+    pg.setTrimBox(tx,tb,core.width/dpiUsed*72,core.height/dpiUsed*72);
     const bytes=await doc.save();const pb=new Blob([bytes],{type:'application/pdf'});
     const a=el('a');a.href=URL.createObjectURL(pb);a.download=`${base}-bleed.pdf`;document.body.append(a);a.click();a.remove();
   };
@@ -528,8 +594,10 @@ async function doPdf(f,card,meta,prog){
     if(unitPx){const v=$('indiv').checked?{t:+$('st').value,b:+$('sb').value,r:+$('sr').value,l:+$('sl').value}:{t:+$('amt').value,b:+$('amt').value,r:+$('amt').value,l:+$('amt').value};bpt={t:v.t*72/dpi,b:v.b*72/dpi,r:v.r*72/dpi,l:v.l*72/dpi}}
     else bpt={t:bmm.t/25.4*72,b:bmm.b/25.4*72,r:bmm.r/25.4*72,l:bmm.l/25.4*72};
     const bpx={t:Math.round(bpt.t*s),b:Math.round(bpt.b*s),r:Math.round(bpt.r*s),l:Math.round(bpt.l*s)};
-    CUR_META=meta;const {canvas,modes}=await extendAny(c,bpx,$('mode').value,prog);
-    const wpt=c.width/s,hpt=c.height/s;
+    let core=c;
+    if($('place').value==='in'){const cw=c.width-bpx.l-bpx.r,ch=c.height-bpx.t-bpx.b;if(cw<16||ch<16)throw new Error('الزيادة أكبر من الصفحة');core=document.createElement('canvas');core.width=cw;core.height=ch;const cx=core.getContext('2d');cx.imageSmoothingQuality='high';cx.drawImage(c,0,0,cw,ch)}
+    CUR_META=meta;const {canvas,modes}=await extendAny(core,bpx,$('mode').value,prog);
+    const wpt=core.width/s,hpt=core.height/s;
     const nWpt=canvas.width/s,nHpt=canvas.height/s;
     const np=out.addPage([nWpt,nHpt]);
     const rotated=(page.rotate||0)%360!==0;
@@ -545,19 +613,19 @@ async function doPdf(f,card,meta,prog){
       const ov=3;
       await strip(0,0,canvas.width,bpx.t+ov);
       await strip(0,canvas.height-bpx.b-ov,canvas.width,bpx.b+ov);
-      await strip(0,bpx.t,bpx.l+ov,c.height);
-      await strip(canvas.width-bpx.r-ov,bpx.t,bpx.r+ov,c.height);
+      await strip(0,bpx.t,bpx.l+ov,core.height);
+      await strip(canvas.width-bpx.r-ov,bpx.t,bpx.r+ov,core.height);
       const [x0,y0,x1,y1]=page.view;
       const sp=srcDoc.getPage(i-1);
       const emb=await out.embedPage(sp,{left:x0,bottom:y0,right:x1,top:y1});
-      np.drawPage(emb,{x:bpt.l,y:bpt.b,width:x1-x0,height:y1-y0});
+      np.drawPage(emb,{x:bpt.l,y:bpt.b,width:(x1-x0)*core.width/c.width,height:(y1-y0)*core.height/c.height});
     }
     np.setTrimBox(bpt.l,bpt.b,wpt,hpt);
     np.setBleedBox(0,0,nWpt,nHpt);
     if(i===1){
       const prev=document.createElement('canvas');prev.width=c.width;prev.height=c.height;prev.getContext('2d').drawImage(c,0,0);
-      firstBefore=prev;firstAfter=canvas;firstB=bpx;firstW=c.width;firstH=c.height;modesInfo=modes;
-      sizeTxt=`${fmt(wpt/72*25.4)}×${fmt(hpt/72*25.4)} مم → ${fmt(nWpt/72*25.4)}×${fmt(nHpt/72*25.4)} مم`;
+      firstBefore=prev;firstAfter=canvas;firstB=bpx;firstW=core.width;firstH=core.height;modesInfo=modes;
+      sizeTxt=`${fmt(c.width/s/72*25.4)}×${fmt(c.height/s/72*25.4)} مم → ${fmt(nWpt/72*25.4)}×${fmt(nHpt/72*25.4)} مم`;
     }
   }
   const outBytes=await out.save();
