@@ -79,7 +79,7 @@ jobs:
           PY
           CMDEOF
           chmod +x $P/start.command
-          printf '@echo off\r\ntitle Bleed tool\r\npowershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0start.ps1"\r\n' > $P/start.bat
+          printf '@echo off\r\ntitle Bleed tool\r\npowershell -NoProfile -ExecutionPolicy Bypass -File "%%~dp0start.ps1"\r\n' > $P/start.bat
           cat > $P/README-AR.txt <<'RDEOF'
           أداة زيادة الـ Bleed (تشتغل بدون إنترنت)
 
